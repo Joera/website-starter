@@ -50,10 +50,11 @@
   const RPC_TIMEOUT_MS = 8000;
   const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 
-  // The live S2SRegistry proxy on Base, and a public Base RPC. Change these two
-  // lines to retarget the script. Do not put a keyed RPC URL in a public page.
+  // The live S2SRegistry proxy on Base, and the Base dRPC endpoint from
+  // `s2s/.env` (`BASE_RPC_URL`). The RPC URL carries an API key; do not serve
+  // this file from a public host unless that exposure is intended.
   const DEFAULT_REGISTRY = '0x6850a2ddd3c67865e69876e0ccc23c85f2533c85';
-  const DEFAULT_RPC = 'https://mainnet.base.org';
+  const DEFAULT_RPC = 'https://lb.drpc.live/base/AouQTyDbwExLrOsOS2mMBR_2kteqUQMR8az6tiKh6MJI';
 
   // --------------------------------------------------------------------------
   // Config
