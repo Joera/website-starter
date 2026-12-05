@@ -1,6 +1,6 @@
 // ============================================================================
 // portable_bylines.js — show an author's registered .s2s handle in place of the
-// Safe address, and a hover card with their bio and curated works.
+// Safe address, and a click card with their bio and curated works.
 //
 // Drop-in, no dependencies, no build step. It reads the chain directly:
 //
@@ -46,7 +46,6 @@
   };
 
   const NAME_SUFFIX = '.s2s';
-  const HIDE_DELAY_MS = 180;
   const RPC_TIMEOUT_MS = 8000;
   const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 
@@ -110,6 +109,30 @@
     const node = document.createElement(tag);
     if (className) node.className = className;
     return node;
+  }
+
+  // The byline mark: a small line-drawn animal, filled with the byline color.
+  const BYLINE_ICON_PATHS = [
+    'm24.785 55.32c0.25391 0.58984 0.55078 1.5625 1.0352 1.9922 2.3672 1.9844 4.918 2.7695 7.832 1.4297-1.9688-1.1562-3.7773-2.5703-5.4727-4.0977-0.80469-0.72656-1.6094-1.4766-2.2969-2.3125-0.625-0.76562-1.1602-2.0039-2.0078-2.5391-0.27344 1.1875-0.10156 2.4375 0.21875 3.5977 0.18359 0.65625 0.42188 1.3008 0.69141 1.9297z',
+    'm26.027 57.484c-0.082032-0.070313-0.15234-0.12891-0.18359-0.15625-0.011719-0.007813-0.027344-0.023437-0.023438-0.019531 0.36719 0.30859 0.48047 0.40234 0.46875 0.39453 0.67188 0.5625 0.085938 0.074219-0.26172-0.21875z',
+    'm17.719 60.078c-0.011719 0-0.03125-0.007813-0.039062-0.019531h-0.011719c-0.050781-0.03125-0.10156-0.050782-0.14062-0.070313-0.89844-0.48828-1.8281-1.3789-2.8281-1.5273 0.57812 3.1719 4.5 6.2891 7.7578 8.1719-0.87891-1.7109-1.5781-3.5391-2.0781-5.4922-1.0273-0.35156-1.9492-0.71875-2.6602-1.0625z',
+    'm81.719 57.309c-0.12891-0.1875-0.21094-0.30078-0.21094-0.30078-0.007812-0.007812-0.015624-0.027343-0.027343-0.039062-0.078125-0.12109-0.13281-0.17969-0.14844-0.21094-0.87109-1.1992-1.8008-2.3398-2.7305-3.4805-0.23828-0.28906-0.48047-0.57812-0.71875-0.87891-0.089843-0.10938-0.1875-0.23047-0.28906-0.33984-3.9297-4.7305-8.4922-9.3516-10.82-15.148-1.1406-2.8086-1.4375-5.8789 0.17969-8.5703 1.4609-2.4414 4.3516-4.1289 7.1016-2.6094-0.007813 6.0703 3 4.8906 5.1914 7.4922 0.82031-0.80859 1.5508-1.6797 2.2812-2.5703 0.51953 0.30859 1.0391 0.64062 1.5898 0.91016 0.32812-1.2891 0.78906-2.4219 0.73047-3.7812-0.050781-1.3984-0.5-2.7812-1.2891-3.9414-1.5781-2.3711-4.1602-3.2383-6.8008-3.8984-2.7812-0.69141-5.3086-0.62109-7.9492 0.51172-2.3711 1.0078-4.4219 2.6992-5.7578 4.9102-3.0898 5.0859-2.1094 11.465 0.69922 16.426 3.0898 5.4492 7.3594 10.199 11.129 15.172 1.6992 2.2422 3.5625 4.7109 4.3008 7.4688 0.25 0.92187 0.39062 2.0781-0.19922 2.9102-0.82812 1.1719-2.4922 0.71094-3.6016 0.28906-5.5078-2.0781-9.7188-6.6719-14.828-9.5-5.3008-2.9375-11.461-4.668-17.32-2.3086-2.6484 1.0703-4.9219 2.8008-7.4688 4.0586-2.6484 1.3203-5.3594 1.4688-7.9688-0.050781-2.5-1.4609-4.9414-3.8516-5.9102-6.6289 0 7.1211 2.4297 14.078 7.6719 19.031 5.1211 4.8398 12.41 7.6484 19.379 8.1602 4.7852 0.28906 9.5664 0.16797 14.336-0.39062 4.8203-0.55859 9.8008-1.3984 14.34-3.1719 3.5508-1.3906 7.0703-3.7305 8.2578-7.5312 1.3516-4.2578-0.73828-8.5391-3.1484-11.988zm-1.8398-30.551c0.007813-0.03125 0.019532-0.058593 0.039063-0.089843 0.007812-0.03125 0.019531-0.058594 0.039062-0.078125v-0.007813c0.023438-0.023437 0.042969-0.042969 0.050781-0.0625v-0.011719l0.023438-0.007812h0.007812c0.69922-0.30859 1.5391 0.80859 1.3008 1.4805-0.007813 0.050781-0.03125 0.10156-0.058594 0.14062l-0.011719 0.007812c-0.039062 0.12109-0.11719 0.17188-0.23828 0.17188-0.10156 0-0.21875-0.039062-0.33984-0.10938-0.011718 0-0.011718-0.007812-0.019531-0.007812-0.24219-0.14062-0.49219-0.39062-0.64844-0.67188-0.015626-0.011719-0.015626-0.019531-0.015626-0.03125-0.019531-0.019531-0.03125-0.03125-0.03125-0.050781-0.089843-0.17188-0.14062-0.35156-0.12109-0.51172 0.003906-0.058594 0.003906-0.10938 0.023437-0.16016z',
+    'm81.867 32.582c-0.50781 0.625-1.0742 1.1992-1.6445 1.7656 0.31641 0.52734 2.375 4.0508 3.0938 3.5273 1.4844-1.0781-0.28125-3.4336-0.28125-4.6992-0.39453-0.17578-0.79297-0.37109-1.168-0.59375z'
+  ];
+
+  function makeBylineIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 's2s-byline-icon');
+    svg.setAttribute('viewBox', '13 18 73 64');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    for (const d of BYLINE_ICON_PATHS) {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+    }
+    return svg;
   }
 
   function safeUrl(value) {
@@ -389,6 +412,14 @@
     }
     if (replaced) return;
 
+    const icon = el.querySelector(':scope > .s2s-byline-icon');
+    if (icon) {
+      if (!(el.textContent || '').trim()) {
+        el.insertBefore(document.createTextNode(text), icon);
+      }
+      return;
+    }
+
     if (el.children.length === 0) {
       el.textContent = text;
       return;
@@ -409,12 +440,11 @@
   }
 
   // --------------------------------------------------------------------------
-  // The hover card
+  // The card
   // --------------------------------------------------------------------------
 
   let card = null;
   let current = null;
-  let hideTimer = 0;
   let frame = 0;
 
   function ensureCard() {
@@ -424,10 +454,6 @@
     card.id = 's2s-byline-card';
     card.setAttribute('role', 'tooltip');
     card.hidden = true;
-    card.addEventListener('mouseenter', cancelHide);
-    card.addEventListener('mouseleave', scheduleHide);
-    card.addEventListener('focusin', cancelHide);
-    card.addEventListener('focusout', scheduleHide);
     document.body.appendChild(card);
     return card;
   }
@@ -563,34 +589,36 @@
     const width = card.offsetWidth;
     const height = card.offsetHeight;
 
-    let left = box.right + gap;
+    // Anchor the card's top-right corner to the element's bottom-right corner,
+    // then keep it inside the viewport.
+    let left = box.right - width;
     let top = box.bottom + gap;
-    if (left + width > viewportWidth - gap) left = Math.max(gap, box.left - width - gap);
+    if (left < gap) left = gap;
+    if (left + width > viewportWidth - gap) left = Math.max(gap, viewportWidth - gap - width);
     if (top + height > viewportHeight - gap) top = Math.max(gap, box.top - height - gap);
 
     card.style.left = Math.round(left) + 'px';
     card.style.top = Math.round(top) + 'px';
   }
 
-  function cancelHide() {
-    if (hideTimer) {
-      clearTimeout(hideTimer);
-      hideTimer = 0;
-    }
+  function hideCard() {
+    if (card) card.hidden = true;
+    if (current && current.el) current.el.setAttribute('aria-expanded', 'false');
+    current = null;
   }
 
-  function scheduleHide() {
-    cancelHide();
-    hideTimer = setTimeout(() => {
-      hideTimer = 0;
-      if (card) card.hidden = true;
-      current = null;
-    }, HIDE_DELAY_MS);
+  function toggle(state) {
+    if (current === state && card && !card.hidden) {
+      hideCard();
+      return;
+    }
+    show(state);
   }
 
   function show(state) {
-    cancelHide();
+    if (current && current !== state) current.el.setAttribute('aria-expanded', 'false');
     current = state;
+    state.el.setAttribute('aria-expanded', 'true');
     renderCard(state);
     place(state.el);
 
@@ -633,25 +661,30 @@
     el.classList.add('s2s-byline');
 
     const state = { el, address, handle: '', profile: null, loading: false };
-    const link = el.closest('a');
-    if (link) {
-      // The starter wraps the author line in the post link. Do not add a second
-      // tab stop inside it; the link's focus shows the card instead.
-      link.addEventListener('focus', () => show(state));
-      link.addEventListener('blur', scheduleHide);
-    } else if (
-      !el.hasAttribute('tabindex') &&
-      !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)
-    ) {
-      el.setAttribute('tabindex', '0');
+    const native = /^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
+    if (!native && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-expanded', 'false');
+
+    el.addEventListener('click', (event) => {
+      // The starter wraps the author line in the post link; the byline opens
+      // the card instead of following that link.
+      event.preventDefault();
+      event.stopPropagation();
+      toggle(state);
+    });
+
+    if (!native) {
+      el.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+          event.preventDefault();
+          event.stopPropagation();
+          toggle(state);
+        }
+      });
     }
 
-    el.addEventListener('mouseenter', () => show(state));
-    el.addEventListener('mouseleave', scheduleHide);
-    el.addEventListener('focusin', () => show(state));
-    el.addEventListener('focusout', scheduleHide);
-
     applyName(state);
+    if (!el.querySelector(':scope > .s2s-byline-icon')) el.appendChild(makeBylineIcon());
   }
 
   function scan(root) {
@@ -669,18 +702,17 @@
     const style = document.createElement('style');
     style.id = 's2s-byline-styles';
     style.textContent = `
-      .s2s-byline { cursor: help; }
       .s2s-byline-card {
         position: fixed;
         z-index: 2147483000;
         box-sizing: border-box;
-        max-width: 22rem;
+        max-width: min(22rem, calc(100vw - 1rem));
         max-height: 70vh;
         overflow: auto;
         padding: .85rem .95rem;
-        background: var(--s2s-byline-bg, #fff);
-        color: var(--s2s-byline-fg, #191b1c);
-        border: 1px solid var(--s2s-byline-border, rgba(0, 0, 0, .12));
+        background: #191b1c;
+        color: #f7f8f9;
+        border: 1px solid rgba(255, 255, 255, .16);
         border-radius: .6rem;
         box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
         font: 400 .82rem/1.45 var(--s2s-byline-font, system-ui, -apple-system, "Segoe UI", sans-serif);
@@ -688,6 +720,18 @@
         pointer-events: auto;
       }
       .s2s-byline-card[hidden] { display: none !important; }
+      .s2s-byline-icon {
+        display: inline-block;
+        width: 1.15em;
+        height: 1.01em;
+        margin-left: .35em;
+        vertical-align: -.12em;
+        fill: currentColor;
+        opacity: .55;
+        user-select: none;
+      }
+      .s2s-byline-card,
+      .s2s-byline-card * { color: #f7f8f9 !important; }
       .s2s-byline-handle {
         font-weight: 700;
         font-size: .95rem;
@@ -725,7 +769,7 @@
       }
       .s2s-byline-works li {
         padding: .32rem 0;
-        border-top: 1px solid var(--s2s-byline-rule, rgba(0, 0, 0, .08));
+        border-top: 1px solid rgba(255, 255, 255, .12);
       }
       .s2s-byline-works li:first-child { border-top: 0; }
       .s2s-byline-work-title {
@@ -738,7 +782,6 @@
         margin-top: .05rem;
         font-size: .72rem;
         opacity: .65;
-        color: inherit;
         text-decoration: none;
         overflow-wrap: anywhere;
       }
@@ -747,15 +790,6 @@
         text-underline-offset: 2px;
       }
       a.s2s-byline-work-pub:hover { opacity: .9; }
-      @media (prefers-color-scheme: dark) {
-        .s2s-byline-card {
-          background: var(--s2s-byline-bg, #191b1c);
-          color: var(--s2s-byline-fg, #edeff0);
-          border-color: var(--s2s-byline-border, rgba(255, 255, 255, .16));
-          box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
-        }
-        .s2s-byline-works li { border-top-color: var(--s2s-byline-rule, rgba(255, 255, 255, .1)); }
-      }
     `;
     document.head.appendChild(style);
   }
@@ -780,7 +814,13 @@
     window.addEventListener('scroll', onViewport, true);
     window.addEventListener('resize', onViewport);
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') scheduleHide();
+      if (event.key === 'Escape') hideCard();
+    });
+    document.addEventListener('click', (event) => {
+      if (!current) return;
+      if (card && card.contains(event.target)) return;
+      if (current.el.contains(event.target)) return;
+      hideCard();
     });
 
     let scanTimer = 0;
