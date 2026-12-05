@@ -265,6 +265,7 @@ article.block:first-of-type {
 }
 article.block:first-of-type h3 {
   font-size: 2.4rem;
+  line-height: 1.1;
 }
 
 #post {

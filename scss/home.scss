@@ -50,6 +50,7 @@ article.block {
         
         h3 {
            @include heading-h3;
+           
         }
 
         .date {
@@ -67,7 +68,7 @@ article.block {
 
         h3 { 
             font-size: 2.4rem;
-            line-height: 1.2;
+            line-height: 1.1;
         }
     }
 }
