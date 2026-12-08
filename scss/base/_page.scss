@@ -4,13 +4,13 @@
 // This is the only place that sets `background` / `color`; every partial below
 // styles inside it and inherits the theme from the tokens.
 
-html.docs {
+html  {
     width: 100%;
     font-size: 16px; // the design is authored against a 16px rem
     -webkit-text-size-adjust: 100%;
 }
 
-body.docs {
+body  {
     @apply m-0 min-h-screen antialiased;
 
     background: var(--bg); // custom
@@ -30,7 +30,7 @@ body.docs {
     a {
         color: inherit;
         text-decoration: none;
-        border: 1px solid white;
+
     }
 
     ul[role="list"] {
