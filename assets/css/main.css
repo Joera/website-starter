@@ -89,12 +89,12 @@
     --counters: #71717a;
     --quote-border: #e4e4e7;
   }
-  html.docs {
+  html {
     width: 100%;
     font-size: 16px;
     -webkit-text-size-adjust: 100%;
   }
-  body.docs {
+  body {
     margin: 0px;
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
@@ -104,15 +104,14 @@
     font-family: var(--font-sans);
     line-height: 1.5;
   }
-  body.docs *, body.docs *::before, body.docs *::after {
+  body *, body *::before, body *::after {
     box-sizing: border-box;
   }
-  body.docs a {
+  body a {
     color: inherit;
     text-decoration: none;
-    border: 1px solid white;
   }
-  body.docs ul[role=list] {
+  body ul[role=list] {
     list-style: none;
     margin: 0;
     padding: 0;
