@@ -774,11 +774,8 @@
   function renderWorks(container, works) {
     if (!works.length) return;
 
-    const label = element('div', 's2s-byline-label');
-    label.textContent = 'Works';
-    container.appendChild(label);
-
     const list = element('ul', 's2s-byline-works');
+    list.setAttribute('aria-label', 'Works');
     for (const work of works) {
       const item = element('li');
       const href = workHref(work);
@@ -1059,16 +1056,9 @@
         font-size: .76rem;
         opacity: .62;
       }
-      .s2s-byline-label {
-        margin-top: .7rem;
-        font-size: .66rem;
-        letter-spacing: .08em;
-        text-transform: uppercase;
-        opacity: .55;
-      }
       .s2s-byline-works {
         list-style: none;
-        margin: .25rem 0 0;
+        margin: .55rem 0 0;
         padding: 0;
       }
       .s2s-byline-works li {
