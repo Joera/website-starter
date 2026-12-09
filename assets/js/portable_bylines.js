@@ -9,7 +9,8 @@
 //   S2SRecordsModule.getRecord('bio')            -> string
 //   S2SRecordsModule.getRecord('works')          -> {"v":1,"works":[...]}
 //
-// The `works` record carries `genesis`, `publication`, `path` and `title`;
+// The `works` record carries `genesis`, `publication` (the publication *module*
+// address, and the key the `publications` lookup uses), `path` and `title`;
 // `publicationName` is used when present. The card shows the title only, linked
 // to one base plus the work path: the domain supplied in `publications`
 // (module address or publication name -> domain), or an http(s) URL in
@@ -640,9 +641,11 @@
     const handle = (state.profile && state.profile.handle) || state.handle || '';
     const head = element('div', 's2s-byline-head');
 
-    const name = element('div', 's2s-byline-handle');
-    name.textContent = handle ? handle + CONFIG.suffix : '';
-    head.appendChild(name);
+    if (handle) {
+      const name = element('div', 's2s-byline-handle');
+      name.textContent = handle + CONFIG.suffix;
+      head.appendChild(name);
+    }
 
     const copy = element('button', 's2s-byline-copy');
     copy.type = 'button';
