@@ -10,13 +10,17 @@
 //   S2SRecordsModule.getRecord('works')          -> {"v":1,"works":[...]}
 //
 // The `works` record carries `genesis`, `publication` (the publication *module*
-// address, and the key the `publications` lookup uses), `path` and `title`;
-// `publicationName` is used when present. The card shows the title only, linked
-// to one base plus the work path: the domain supplied in `publications`
-// (module address or publication name -> domain), or an http(s) URL in
-// `publication`. A configured value without a scheme is read as `https://`,
-// except a page-relative one, which stays relative to the page. When neither
-// resolves, the title is not a link.
+// address), `path` and `title`; `publicationName` is used when present. The card
+// shows the title only, linked to one base plus the work path. The base is
+// resolved on chain: the module's `FACTORY()`, the factory's
+// `provenance(module)` and `moduleOf(safe, records kind)` give the records
+// module, and its `name` record gives the publication's ENS name. A `.eth` name
+// is served from `<name>.limo`, any other name from `https://<name>`. The
+// `publications` map in `window.S2S_BYLINES` is now only an override, keyed by
+// module address or publication name, and an http(s) URL in `publication` is
+// still accepted. An override without a scheme is read as `https://`, except a
+// page-relative one, which stays relative to the page. When nothing resolves,
+// the title is not a link.
 //
 // Trust note: this is the page's own script, so it can print anything. It is a
 // convenience, not a proof. The signature covers the served HTML, not what a
@@ -45,7 +49,14 @@
     nameOf: '0xf5c57382',
     entry: '0xc4eee37c',
     getRecord: '0x11dd8845',
+    factory: '0x2dd31000',
+    provenance: '0xcfb26428',
+    moduleOf: '0x4038f6b3',
   };
+
+  // keccak256('s2s.module.records'), the records module kind.
+  const RECORDS_KIND =
+    '0x32af023b4fa285854135acd8d8f76ae902589e07e53598d9ded061f3398448bf';
 
   const NAME_SUFFIX = '.s2s';
   const RPC_TIMEOUT_MS = 8000;
@@ -184,6 +195,14 @@
 
   function encodeAddress(address) {
     return address.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+  }
+
+  // The last 20 bytes of a 32-byte word.
+  function wordToAddress(value) {
+    if (typeof value !== 'string') return '';
+    const hex = value.replace(/^0x/, '');
+    if (hex.length < 40) return '';
+    return '0x' + hex.slice(-40).toLowerCase();
   }
 
   // A single dynamic string argument: head offset 0x20, then length, then bytes.
@@ -581,6 +600,74 @@
     return 'https://' + trimmed;
   }
 
+  // Publication domains resolved from the chain, per lowercased module address.
+  // A finished entry stays, with `url: ''` when nothing was found, so a work
+  // whose base failed is not looked up again on every render.
+  const publicationDomains = new Map(); // address -> { url, done }
+  const publicationLookups = new Map(); // address -> Promise<string>
+
+  function nameBase(value) {
+    const name = String(value || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\.$/, '');
+    if (!name) return '';
+    return 'https://' + name + (name.endsWith('.eth') ? '.limo' : '');
+  }
+
+  async function readPublicationBase(module) {
+    const factory = wordToAddress(await ethCall(module, SELECTOR.factory));
+    if (!isAddress(factory) || isZeroAddress(factory)) return '';
+
+    const provenance = await ethCall(
+      factory,
+      SELECTOR.provenance + encodeAddress(module),
+    );
+    const safe = wordToAddress(readWord(provenance, 0));
+    if (!isAddress(safe) || isZeroAddress(safe)) return '';
+
+    const records = wordToAddress(
+      await ethCall(factory, SELECTOR.moduleOf + encodeAddress(safe) + RECORDS_KIND.slice(2)),
+    );
+    if (!isAddress(records) || isZeroAddress(records)) return '';
+
+    const name = decodeString(
+      await ethCall(records, SELECTOR.getRecord + encodeString('name')),
+    );
+    return nameBase(name);
+  }
+
+  // Refresh the open card once a base arrives, so a title that rendered as a
+  // span becomes a link.
+  function refreshCurrent() {
+    if (!current || !card || card.hidden) return;
+    renderCard(current);
+    place(current.el);
+  }
+
+  function startPublicationLookup(key) {
+    const pending = publicationLookups.get(key);
+    if (pending) return pending;
+
+    publicationDomains.set(key, { url: '', done: false });
+    const lookup = (async () => {
+      let url = '';
+      try {
+        url = await readPublicationBase(key);
+      } catch (err) {
+        url = '';
+      }
+      publicationDomains.set(key, { url: url, done: true });
+      publicationLookups.delete(key);
+      if (url) refreshCurrent();
+      return url;
+    })();
+    publicationLookups.set(key, lookup);
+    return lookup;
+  }
+
+  // Synchronous for the renderer: this render uses whatever is cached, and the
+  // lookup that fills the cache re-renders the card when it resolves.
   function publicationBase(work) {
     const publication =
       typeof work.publication === 'string' ? work.publication.trim() : '';
@@ -594,6 +681,16 @@
     if (name) {
       const byName = CONFIG.publications[name.toLowerCase()];
       if (byName) return byName;
+    }
+
+    if (isAddress(publication) && !isZeroAddress(publication)) {
+      const key = publication.toLowerCase();
+      const state = publicationDomains.get(key);
+      if (state && state.done) {
+        if (state.url) return state.url;
+      } else {
+        startPublicationLookup(key);
+      }
     }
 
     if (/^https?:\/\//i.test(publication)) return publication;
