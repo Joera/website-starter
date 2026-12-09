@@ -10,11 +10,10 @@
 //   S2SRecordsModule.getRecord('works')          -> {"v":1,"works":[...]}
 //
 // The `works` record as written today carries `genesis`, `publication` (the
-// publication *module* address) and `path`. It does not carry a title or a
-// publication name, so this script uses `title`, `publicationName`,
-// `publicationUrl` and `url` when a record has them and otherwise falls back to
-// the path slug and a short address. Supply `publications` (module address or
-// publication name -> base URL) to make the publication a link.
+// publication *module* address), `path` and `title`. The card shows the title
+// only, linked to the publication's domain plus the work path. Supply
+// `publications` (module address or publication name -> domain) to make the
+// link; a value without a scheme is read as `https://`.
 //
 // Trust note: this is the page's own script, so it can print anything. It is a
 // convenience, not a proof. The signature covers the served HTML, not what a
@@ -150,14 +149,6 @@
     if (typeof base !== 'string' || !base) return null;
     if (typeof path !== 'string' || !path) return null;
     return base.replace(/\/+$/, '') + (path[0] === '/' ? path : '/' + path);
-  }
-
-  function hostOf(value) {
-    try {
-      return new URL(value).host;
-    } catch (err) {
-      return '';
-    }
   }
 
   // --------------------------------------------------------------------------
@@ -458,6 +449,87 @@
     return card;
   }
 
+  let copyTimer = 0;
+
+  function makeCopyIcon(kind) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', kind === 'check' ? 's2s-byline-copy-check' : 's2s-byline-copy-icon');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+
+    const add = (tag, attrs) => {
+      const node = document.createElementNS(ns, tag);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+      svg.appendChild(node);
+    };
+
+    if (kind === 'check') {
+      add('polyline', { points: '20 6 9 17 4 12' });
+    } else {
+      add('rect', { x: '8', y: '2', width: '8', height: '4', rx: '1' });
+      add('path', { d: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2' });
+    }
+
+    return svg;
+  }
+
+  // The Clipboard API needs a secure context; the textarea path is the fallback
+  // for a page served over plain http or a browser that refuses the call.
+  function legacyCopy(text) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.setAttribute('aria-hidden', 'true');
+    area.style.position = 'fixed';
+    area.style.top = '-9999px';
+    document.body.appendChild(area);
+    area.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch (err) {
+      copied = false;
+    }
+    area.remove();
+    return copied;
+  }
+
+  function copyText(text) {
+    return new Promise((resolve) => {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+          () => resolve(true),
+          () => resolve(legacyCopy(text)),
+        );
+        return;
+      }
+      resolve(legacyCopy(text));
+    });
+  }
+
+  function copyAddress(button, address) {
+    copyText(address).then((copied) => {
+      if (!copied) return;
+      button.classList.add('is-copied');
+      button.setAttribute('title', 'Copied');
+      button.setAttribute('aria-label', 'Copied');
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        copyTimer = 0;
+        button.classList.remove('is-copied');
+        button.setAttribute('title', 'Copy address');
+        button.setAttribute('aria-label', 'Copy address');
+      }, 1200);
+    });
+  }
+
   function titleFromPath(path) {
     const slug = String(path || '')
       .split('/')
@@ -475,13 +547,34 @@
       .replace(/\b\w/g, (character) => character.toUpperCase());
   }
 
+  // A configured base without a scheme is read as https://. A value with an
+  // explicit scheme is passed through and left for safeUrl() to accept or
+  // reject.
+  function baseUrl(value) {
+    if (typeof value !== 'string') return '';
+    const trimmed = value.trim();
+    if (!trimmed) return '';
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed;
+    return 'https://' + trimmed;
+  }
+
   function publicationBase(work) {
     if (work.publicationUrl) return work.publicationUrl;
-    if (/^https?:\/\//i.test(work.publication)) return work.publication;
-    const byAddress = CONFIG.publications[work.publication.toLowerCase()];
-    if (byAddress) return byAddress;
-    const byName = CONFIG.publications[work.publicationName.toLowerCase()];
-    if (byName) return byName;
+
+    const publication =
+      typeof work.publication === 'string' ? work.publication.trim() : '';
+    if (publication) {
+      const byAddress = CONFIG.publications[publication.toLowerCase()];
+      if (byAddress) return byAddress;
+    }
+
+    const name =
+      typeof work.publicationName === 'string' ? work.publicationName.trim() : '';
+    if (name) {
+      const byName = CONFIG.publications[name.toLowerCase()];
+      if (byName) return byName;
+    }
+
     return '';
   }
 
@@ -490,16 +583,9 @@
       const direct = safeUrl(work.url);
       if (direct) return direct;
     }
-    const joined = joinUrl(publicationBase(work), work.path);
+    const base = baseUrl(publicationBase(work));
+    const joined = joinUrl(base, work.path);
     return joined ? safeUrl(joined) : null;
-  }
-
-  function publicationLabel(work, href) {
-    if (work.publicationName) return work.publicationName;
-    const host = href ? hostOf(href) : '';
-    if (host) return host;
-    if (isAddress(work.publication)) return shortAddress(work.publication);
-    return work.publication || 'Unknown publication';
   }
 
   function renderWorks(container, works) {
@@ -514,18 +600,14 @@
       const item = element('li');
       const href = workHref(work);
 
-      const title = element('span', 's2s-byline-work-title');
+      const title = element(href ? 'a' : 'span', 's2s-byline-work-title');
       title.textContent = work.title || titleFromPath(work.path) || 'Untitled';
-      item.appendChild(title);
-
-      const publication = element(href ? 'a' : 'span', 's2s-byline-work-pub');
-      publication.textContent = publicationLabel(work, href);
       if (href) {
-        publication.href = href;
-        publication.target = '_blank';
-        publication.rel = 'noopener noreferrer';
+        title.href = href;
+        title.target = '_blank';
+        title.rel = 'noopener noreferrer';
       }
-      item.appendChild(publication);
+      item.appendChild(title);
 
       list.appendChild(item);
     }
@@ -544,9 +626,17 @@
     name.textContent = handle ? handle + CONFIG.suffix : shortAddress(state.address);
     head.appendChild(name);
 
-    const address = element('div', 's2s-byline-address');
-    address.textContent = state.address;
-    head.appendChild(address);
+    const copy = element('button', 's2s-byline-copy');
+    copy.type = 'button';
+    copy.setAttribute('aria-label', 'Copy address');
+    copy.setAttribute('title', 'Copy address');
+    copy.appendChild(makeCopyIcon('copy'));
+    copy.appendChild(makeCopyIcon('check'));
+    copy.addEventListener('click', (event) => {
+      event.preventDefault();
+      copyAddress(copy, state.address);
+    });
+    head.appendChild(copy);
 
     node.appendChild(head);
 
@@ -738,13 +828,36 @@
         line-height: 1.2;
         overflow-wrap: anywhere;
       }
-      .s2s-byline-address {
-        margin-top: .12rem;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: .68rem;
-        opacity: .62;
-        overflow-wrap: anywhere;
+      .s2s-byline-head {
+        display: flex;
+        align-items: center;
+        gap: .3rem;
       }
+      .s2s-byline-head .s2s-byline-handle { flex: 1 1 auto; min-width: 0; }
+      .s2s-byline-copy {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        width: 1.4rem;
+        height: 1.4rem;
+        padding: 0;
+        background: none;
+        border: 0;
+        border-radius: .3rem;
+        cursor: pointer;
+        opacity: .55;
+      }
+      .s2s-byline-copy:hover,
+      .s2s-byline-copy:focus-visible { opacity: .9; }
+      .s2s-byline-copy svg {
+        width: 1em;
+        height: 1em;
+        pointer-events: none;
+      }
+      .s2s-byline-copy .s2s-byline-copy-check { display: none; }
+      .s2s-byline-copy.is-copied .s2s-byline-copy-icon { display: none; }
+      .s2s-byline-copy.is-copied .s2s-byline-copy-check { display: block; }
       .s2s-byline-bio {
         margin: .55rem 0 0;
         white-space: pre-wrap;
@@ -774,22 +887,15 @@
       .s2s-byline-works li:first-child { border-top: 0; }
       .s2s-byline-work-title {
         display: block;
-        font-weight: 600;
+        font-size: .78rem;
+        font-weight: 500;
         overflow-wrap: anywhere;
       }
-      .s2s-byline-work-pub {
-        display: block;
-        margin-top: .05rem;
-        font-size: .72rem;
-        opacity: .65;
-        text-decoration: none;
-        overflow-wrap: anywhere;
-      }
-      a.s2s-byline-work-pub {
+      a.s2s-byline-work-title {
         text-decoration: underline;
         text-underline-offset: 2px;
       }
-      a.s2s-byline-work-pub:hover { opacity: .9; }
+      a.s2s-byline-work-title:hover { opacity: .9; }
     `;
     document.head.appendChild(style);
   }
