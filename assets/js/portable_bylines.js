@@ -10,19 +10,20 @@
 //   S2SRecordsModule.getRecord('works')          -> {"v":1,"works":[...]}
 //
 // The `works` record carries `genesis`, `publication` (the publication *module*
-// address), `path` and `title`; `publicationName` is used when present. The card
-// shows the title only, linked to one base plus the work path. The base comes
-// from the publication's on-chain config record: the module's `FACTORY()`, the
-// factory's `provenance(module)` and `moduleOf(safe, records kind)` give the
-// records module, `getRecord('config')` gives a CID, and the JSON at that CID
-// over the stack's path gateway carries an alias or a name. The CID's `aliases`
-// first entry wins when present, otherwise its `name`. A `.eth` name is served
-// from `<name>.link`, any other name from `https://<name>`. The `publications`
-// map in `window.S2S_BYLINES` is now only an override, keyed by module address
-// or publication name, and an http(s) URL in `publication` is still accepted.
-// An override without a scheme is read as `https://`, except a page-relative
-// one, which stays relative to the page. When nothing resolves, the title is
-// not a link.
+// address), `path` and `title`; `publicationName` is only an override key. The
+// card shows the title only, linked to one base plus the work path. The base
+// comes from the publication's on-chain config record: the module's
+// `FACTORY()`, the factory's `provenance(module)` and
+// `moduleOf(safe, records kind)` give the records module,
+// `getRecord('config')` gives a CID, and the JSON at that CID over the stack's
+// path gateway carries an alias or a name. The CID's `aliases` first entry wins
+// when present, otherwise its `name`. A `.eth` name is served from
+// `<name>.link`, any other name from `https://<name>`. The `publications` map in
+// `window.S2S_BYLINES` is now only an override, keyed by module address or
+// publication name, and an http(s) URL in `publication` is still accepted. An
+// override without a scheme is read as `https://`, except a page-relative one,
+// which stays relative to the page. When nothing resolves, the title is not a
+// link.
 //
 // Trust note: this is the page's own script, so it can print anything. It is a
 // convenience, not a proof. The signature covers the served HTML, not what a
@@ -625,8 +626,9 @@
   // Publication domains resolved from the chain, per lowercased module address.
   // A finished entry stays, with `url: ''` when nothing was found, so a work
   // whose base failed is not looked up again on every render.
-  const publicationDomains = new Map(); // address -> { url, done }
+  const publicationDomains = new Map(); // address -> { url, done, at }
   const publicationLookups = new Map(); // address -> Promise<string>
+  const FAILED_RETRY_MS = 60000;
 
   function nameBase(value) {
     const name = String(value || '')
@@ -637,31 +639,35 @@
     return 'https://' + name + (name.endsWith('.eth') ? '.link' : '');
   }
 
-  // The config JSON names the publication in `aliases[0]`, else `name`. Any
-  // failure, on either gateway, means no base.
-  async function readConfigName(cid) {
-    const path = String(cid || '').trim().replace(/^\/+/, '');
-    if (!path) return '';
-
-    let doc = null;
-    try {
-      doc = await fetchJson(CONFIG_GATEWAY + path);
-    } catch (err) {
-      doc = null;
-    }
-    if (!doc || typeof doc !== 'object') {
-      try {
-        doc = await fetchJson(CONFIG_GATEWAY_FALLBACK + path);
-      } catch (err) {
-        doc = null;
-      }
-    }
+  // The config JSON names the publication in `aliases[0]`, else `name`.
+  function configName(doc) {
     if (!doc || typeof doc !== 'object') return '';
-
     const alias = Array.isArray(doc.aliases) ? doc.aliases[0] : '';
     if (typeof alias === 'string' && alias.trim()) return alias;
     if (typeof doc.name === 'string' && doc.name.trim()) return doc.name;
     return '';
+  }
+
+  // A config that yields no name, like a failed request, moves to the fallback
+  // gateway once. Any failure, on either gateway, means no base.
+  async function readConfigName(cid) {
+    const path = String(cid || '').trim().replace(/^\/+/, '');
+    if (!path) return '';
+
+    let name = '';
+    try {
+      name = configName(await fetchJson(CONFIG_GATEWAY + path));
+    } catch (err) {
+      name = '';
+    }
+    if (name) return name;
+
+    try {
+      name = configName(await fetchJson(CONFIG_GATEWAY_FALLBACK + path));
+    } catch (err) {
+      name = '';
+    }
+    return name;
   }
 
   async function readPublicationBase(module) {
@@ -700,7 +706,7 @@
     const pending = publicationLookups.get(key);
     if (pending) return pending;
 
-    publicationDomains.set(key, { url: '', done: false });
+    publicationDomains.set(key, { url: '', done: false, at: 0 });
     const lookup = (async () => {
       let url = '';
       try {
@@ -708,9 +714,15 @@
       } catch (err) {
         url = '';
       }
-      publicationDomains.set(key, { url: url, done: true });
+      publicationDomains.set(key, { url: url, done: true, at: Date.now() });
       publicationLookups.delete(key);
-      if (url) refreshCurrent();
+      if (url) {
+        try {
+          refreshCurrent();
+        } catch (err) {
+          // A failed re-render is not the lookup's failure.
+        }
+      }
       return url;
     })();
     publicationLookups.set(key, lookup);
@@ -739,9 +751,12 @@
       const state = publicationDomains.get(key);
       if (state && state.done) {
         if (state.url) return state.url;
-      } else {
-        startPublicationLookup(key);
+        // A failed lookup may be retried, but not on every render.
+        if (typeof state.at === 'number' && Date.now() - state.at < FAILED_RETRY_MS) {
+          return '';
+        }
       }
+      startPublicationLookup(key);
     }
 
     if (/^https?:\/\//i.test(publication)) return publication;
