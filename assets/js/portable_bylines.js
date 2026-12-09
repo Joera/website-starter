@@ -9,11 +9,13 @@
 //   S2SRecordsModule.getRecord('bio')            -> string
 //   S2SRecordsModule.getRecord('works')          -> {"v":1,"works":[...]}
 //
-// The `works` record as written today carries `genesis`, `publication` (the
-// publication *module* address), `path` and `title`. The card shows the title
-// only, linked to the publication's domain plus the work path. Supply
-// `publications` (module address or publication name -> domain) to make the
-// link; a value without a scheme is read as `https://`.
+// The `works` record carries `genesis`, `publication`, `path` and `title`;
+// `publicationName` is used when present. The card shows the title only, linked
+// to one base plus the work path: the domain supplied in `publications`
+// (module address or publication name -> domain), or an http(s) URL in
+// `publication`. A configured value without a scheme is read as `https://`,
+// except a page-relative one, which stays relative to the page. When neither
+// resolves, the title is not a link.
 //
 // Trust note: this is the page's own script, so it can print anything. It is a
 // convenience, not a proof. The signature covers the served HTML, not what a
@@ -367,8 +369,6 @@
         path: string(row.path),
         title: string(row.title),
         publicationName: string(row.publicationName),
-        publicationUrl: string(row.publicationUrl),
-        url: string(row.url),
       }));
   }
 
@@ -454,7 +454,11 @@
   function makeCopyIcon(kind) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('class', kind === 'check' ? 's2s-byline-copy-check' : 's2s-byline-copy-icon');
+    const ICON_CLASS = {
+      check: 's2s-byline-copy-check',
+      fail: 's2s-byline-copy-fail',
+    };
+    svg.setAttribute('class', ICON_CLASS[kind] || 's2s-byline-copy-icon');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
@@ -472,6 +476,9 @@
 
     if (kind === 'check') {
       add('polyline', { points: '20 6 9 17 4 12' });
+    } else if (kind === 'fail') {
+      add('path', { d: 'M18 6 6 18' });
+      add('path', { d: 'm6 6 12 12' });
     } else {
       add('rect', { x: '8', y: '2', width: '8', height: '4', rx: '1' });
       add('path', { d: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2' });
@@ -482,7 +489,7 @@
 
   // The Clipboard API needs a secure context; the textarea path is the fallback
   // for a page served over plain http or a browser that refuses the call.
-  function legacyCopy(text) {
+  function legacyCopy(text, button) {
     const area = document.createElement('textarea');
     area.value = text;
     area.setAttribute('readonly', '');
@@ -498,32 +505,43 @@
       copied = false;
     }
     area.remove();
+    if (button && button.isConnected) button.focus();
     return copied;
   }
 
-  function copyText(text) {
+  function copyText(text, button) {
     return new Promise((resolve) => {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         navigator.clipboard.writeText(text).then(
           () => resolve(true),
-          () => resolve(legacyCopy(text)),
+          () => resolve(legacyCopy(text, button)),
         );
         return;
       }
-      resolve(legacyCopy(text));
+      resolve(legacyCopy(text, button));
     });
   }
 
   function copyAddress(button, address) {
-    copyText(address).then((copied) => {
-      if (!copied) return;
-      button.classList.add('is-copied');
-      button.setAttribute('title', 'Copied');
-      button.setAttribute('aria-label', 'Copied');
+    clearTimeout(copyTimer);
+    copyTimer = 0;
+    button.classList.remove('is-copied', 'is-failed');
+    button.setAttribute('title', 'Copy address');
+    button.setAttribute('aria-label', 'Copy address');
+    copyText(address, button).then((copied) => {
+      if (!button.isConnected) return;
+      const feedback = copied
+        ? { className: 'is-copied', label: 'Copied' }
+        : { className: 'is-failed', label: 'Copy failed' };
+      button.classList.remove('is-copied', 'is-failed');
+      button.classList.add(feedback.className);
+      button.setAttribute('title', feedback.label);
+      button.setAttribute('aria-label', feedback.label);
       clearTimeout(copyTimer);
       copyTimer = setTimeout(() => {
         copyTimer = 0;
-        button.classList.remove('is-copied');
+        if (!button.isConnected) return;
+        button.classList.remove('is-copied', 'is-failed');
         button.setAttribute('title', 'Copy address');
         button.setAttribute('aria-label', 'Copy address');
       }, 1200);
@@ -547,20 +565,22 @@
       .replace(/\b\w/g, (character) => character.toUpperCase());
   }
 
-  // A configured base without a scheme is read as https://. A value with an
-  // explicit scheme is passed through and left for safeUrl() to accept or
+  // A page-relative base is left alone so safeUrl() resolves it against the
+  // page. A configured host without a scheme is read as https://. A value with
+  // an explicit scheme is passed through and left for safeUrl() to accept or
   // reject.
   function baseUrl(value) {
     if (typeof value !== 'string') return '';
     const trimmed = value.trim();
     if (!trimmed) return '';
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed[0] === '/' || trimmed.startsWith('./') || trimmed.startsWith('../')) {
+      return trimmed;
+    }
     return 'https://' + trimmed;
   }
 
   function publicationBase(work) {
-    if (work.publicationUrl) return work.publicationUrl;
-
     const publication =
       typeof work.publication === 'string' ? work.publication.trim() : '';
     if (publication) {
@@ -575,14 +595,12 @@
       if (byName) return byName;
     }
 
+    if (/^https?:\/\//i.test(publication)) return publication;
+
     return '';
   }
 
   function workHref(work) {
-    if (work.url) {
-      const direct = safeUrl(work.url);
-      if (direct) return direct;
-    }
     const base = baseUrl(publicationBase(work));
     const joined = joinUrl(base, work.path);
     return joined ? safeUrl(joined) : null;
@@ -623,7 +641,7 @@
     const head = element('div', 's2s-byline-head');
 
     const name = element('div', 's2s-byline-handle');
-    name.textContent = handle ? handle + CONFIG.suffix : shortAddress(state.address);
+    name.textContent = handle ? handle + CONFIG.suffix : '';
     head.appendChild(name);
 
     const copy = element('button', 's2s-byline-copy');
@@ -632,6 +650,7 @@
     copy.setAttribute('title', 'Copy address');
     copy.appendChild(makeCopyIcon('copy'));
     copy.appendChild(makeCopyIcon('check'));
+    copy.appendChild(makeCopyIcon('fail'));
     copy.addEventListener('click', (event) => {
       event.preventDefault();
       copyAddress(copy, state.address);
@@ -692,6 +711,8 @@
   }
 
   function hideCard() {
+    clearTimeout(copyTimer);
+    copyTimer = 0;
     if (card) card.hidden = true;
     if (current && current.el) current.el.setAttribute('aria-expanded', 'false');
     current = null;
@@ -855,9 +876,12 @@
         height: 1em;
         pointer-events: none;
       }
-      .s2s-byline-copy .s2s-byline-copy-check { display: none; }
+      .s2s-byline-copy .s2s-byline-copy-check,
+      .s2s-byline-copy .s2s-byline-copy-fail { display: none; }
       .s2s-byline-copy.is-copied .s2s-byline-copy-icon { display: none; }
       .s2s-byline-copy.is-copied .s2s-byline-copy-check { display: block; }
+      .s2s-byline-copy.is-failed .s2s-byline-copy-icon { display: none; }
+      .s2s-byline-copy.is-failed .s2s-byline-copy-fail { display: block; }
       .s2s-byline-bio {
         margin: .55rem 0 0;
         white-space: pre-wrap;
