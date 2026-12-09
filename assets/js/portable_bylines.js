@@ -11,16 +11,18 @@
 //
 // The `works` record carries `genesis`, `publication` (the publication *module*
 // address), `path` and `title`; `publicationName` is used when present. The card
-// shows the title only, linked to one base plus the work path. The base is
-// resolved on chain: the module's `FACTORY()`, the factory's
-// `provenance(module)` and `moduleOf(safe, records kind)` give the records
-// module, and its `name` record gives the publication's ENS name. A `.eth` name
-// is served from `<name>.limo`, any other name from `https://<name>`. The
-// `publications` map in `window.S2S_BYLINES` is now only an override, keyed by
-// module address or publication name, and an http(s) URL in `publication` is
-// still accepted. An override without a scheme is read as `https://`, except a
-// page-relative one, which stays relative to the page. When nothing resolves,
-// the title is not a link.
+// shows the title only, linked to one base plus the work path. The base comes
+// from the publication's on-chain config record: the module's `FACTORY()`, the
+// factory's `provenance(module)` and `moduleOf(safe, records kind)` give the
+// records module, `getRecord('config')` gives a CID, and the JSON at that CID
+// over the stack's path gateway carries an alias or a name. The CID's `aliases`
+// first entry wins when present, otherwise its `name`. A `.eth` name is served
+// from `<name>.link`, any other name from `https://<name>`. The `publications`
+// map in `window.S2S_BYLINES` is now only an override, keyed by module address
+// or publication name, and an http(s) URL in `publication` is still accepted.
+// An override without a scheme is read as `https://`, except a page-relative
+// one, which stays relative to the page. When nothing resolves, the title is
+// not a link.
 //
 // Trust note: this is the page's own script, so it can print anything. It is a
 // convenience, not a proof. The signature covers the served HTML, not what a
@@ -67,6 +69,10 @@
   // this file from a public host unless that exposure is intended.
   const DEFAULT_REGISTRY = '0x6850a2ddd3c67865e69876e0ccc23c85f2533c85';
   const DEFAULT_RPC = 'https://lb.drpc.live/base/AouQTyDbwExLrOsOS2mMBR_2kteqUQMR8az6tiKh6MJI';
+
+  // The stack's path gateway for publication config JSON, and the one fallback.
+  const CONFIG_GATEWAY = 'https://ipfs.transport-union.dev/ipfs/';
+  const CONFIG_GATEWAY_FALLBACK = 'https://ipfs.io/ipfs/';
 
   // --------------------------------------------------------------------------
   // Config
@@ -285,6 +291,22 @@
       if (body.error) throw new Error(body.error.message || 'RPC error');
       if (typeof body.result !== 'string') throw new Error('RPC returned no result');
       return body.result;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function fetchJson(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), CONFIG.timeoutMs);
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        credentials: 'omit',
+        mode: 'cors',
+      });
+      if (!response.ok) throw new Error('IPFS ' + response.status);
+      return await response.json();
     } finally {
       clearTimeout(timer);
     }
@@ -612,7 +634,34 @@
       .toLowerCase()
       .replace(/\.$/, '');
     if (!name) return '';
-    return 'https://' + name + (name.endsWith('.eth') ? '.limo' : '');
+    return 'https://' + name + (name.endsWith('.eth') ? '.link' : '');
+  }
+
+  // The config JSON names the publication in `aliases[0]`, else `name`. Any
+  // failure, on either gateway, means no base.
+  async function readConfigName(cid) {
+    const path = String(cid || '').trim().replace(/^\/+/, '');
+    if (!path) return '';
+
+    let doc = null;
+    try {
+      doc = await fetchJson(CONFIG_GATEWAY + path);
+    } catch (err) {
+      doc = null;
+    }
+    if (!doc || typeof doc !== 'object') {
+      try {
+        doc = await fetchJson(CONFIG_GATEWAY_FALLBACK + path);
+      } catch (err) {
+        doc = null;
+      }
+    }
+    if (!doc || typeof doc !== 'object') return '';
+
+    const alias = Array.isArray(doc.aliases) ? doc.aliases[0] : '';
+    if (typeof alias === 'string' && alias.trim()) return alias;
+    if (typeof doc.name === 'string' && doc.name.trim()) return doc.name;
+    return '';
   }
 
   async function readPublicationBase(module) {
@@ -631,10 +680,12 @@
     );
     if (!isAddress(records) || isZeroAddress(records)) return '';
 
-    const name = decodeString(
-      await ethCall(records, SELECTOR.getRecord + encodeString('name')),
-    );
-    return nameBase(name);
+    const cid = decodeString(
+      await ethCall(records, SELECTOR.getRecord + encodeString('config')),
+    ).trim();
+    if (!cid) return '';
+
+    return nameBase(await readConfigName(cid));
   }
 
   // Refresh the open card once a base arrives, so a title that rendered as a
