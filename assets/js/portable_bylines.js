@@ -624,8 +624,9 @@
   }
 
   // Publication domains resolved from the chain, per lowercased module address.
-  // A finished entry stays, with `url: ''` when nothing was found, so a work
-  // whose base failed is not looked up again on every render.
+  // A success stays for the page. A failure carries `url: ''` and may be
+  // retried after 60 seconds; the timestamp gates the retry so a render does
+  // not repeat it.
   const publicationDomains = new Map(); // address -> { url, done, at }
   const publicationLookups = new Map(); // address -> Promise<string>
   const FAILED_RETRY_MS = 60000;
