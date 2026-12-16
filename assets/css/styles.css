@@ -211,7 +211,11 @@ main#home {
   flex-direction: column;
   justify-content: flex-start;
   align-items: center;
-  padding-top: 4.5rem;
+}
+@media (min-width: 640px) {
+  main#home {
+    padding-top: 4.5rem;
+  }
 }
 main#home section.container {
   flex-wrap: wrap;
@@ -219,11 +223,16 @@ main#home section.container {
 
 article.block {
   position: relative;
-  width: calc(33.3% - 3rem);
-  margin-right: 1.5rem;
+  width: calc(100% - 2rem);
+  margin-right: 0;
   flex: auto;
   border-top: 1px solid #ddd;
-  margin-bottom: 1.5rem;
+}
+@media (min-width: 640px) {
+  article.block {
+    width: calc(33.3% - 3rem);
+    margin-right: 1.5rem;
+  }
 }
 article.block:nth-of-type(3n) {
   margin-right: 0;
@@ -249,6 +258,7 @@ article.block > div h3 {
   font-size: 1.375rem;
   margin: 0;
   margin-bottom: 0.2rem;
+  margin-bottom: 0.25rem;
 }
 article.block > div .date {
   display: block;
@@ -261,7 +271,12 @@ article.block > div .date {
   font-size: 0.85rem;
 }
 article.block:first-of-type {
-  width: calc(66% - 3.5rem);
+  width: calc(100% - 2rem);
+}
+@media (min-width: 640px) {
+  article.block:first-of-type {
+    width: calc(66% - 3.5rem);
+  }
 }
 article.block:first-of-type h3 {
   font-size: 2.4rem;
@@ -300,6 +315,8 @@ article.block:first-of-type h3 {
   font-size: 1.375rem;
   margin: 0;
   margin-bottom: 0.2rem;
+  font-size: 1.175rem;
+  margin-bottom: 0.5rem;
 }
 #post article.post h4 {
   font-size: 1rem;
@@ -338,9 +355,9 @@ article.block:first-of-type h3 {
   padding: 0;
   font-weight: 700;
   color: black;
-  margin: 0.25rem 0;
+  margin: 0.25rem 0 1rem 0;
   font-size: 2.8rem;
-  line-height: 1.075;
+  line-height: 1.1;
   text-transform: none;
   letter-spacing: 0;
 }

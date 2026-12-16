@@ -1,6 +1,9 @@
 @use './styleguide/typography' as *;
 @use './styleguide/colours' as *;
+@use './styleguide/breakpoints' as *;
 @use './basics/layouts' as *;
+
+
 
 main#home {
 
@@ -8,7 +11,10 @@ main#home {
     flex-direction: column;
     justify-content: flex-start;
     align-items: center;
-    padding-top: 4.5rem;
+
+    @include breakpoint('sm') {
+        padding-top: 4.5rem;
+    }
 
     section.container { 
 
@@ -19,11 +25,16 @@ main#home {
 article.block {
 
     position: relative;
-    width: calc(33.3% - 3rem);
-    margin-right: 1.5rem;
+    width: calc(100% - 2rem);
+    margin-right: 0;
     flex: auto;
     border-top: 1px solid #ddd;
-    margin-bottom: 1.5rem;
+
+    @include breakpoint('sm') {
+
+        width: calc(33.3% - 3rem);
+        margin-right: 1.5rem;  
+    }
 
 
     &:nth-of-type(3n) {
@@ -50,6 +61,7 @@ article.block {
         
         h3 {
            @include heading-h3;
+           margin-bottom: .25rem;
            
         }
 
@@ -64,7 +76,12 @@ article.block {
 
     &:first-of-type {
 
-        width: calc(66% - 3.5rem);
+        
+        width: calc(100% - 2rem);
+
+        @include breakpoint('sm') {
+            width: calc(66% - 3.5rem);
+        }
 
         h3 { 
             font-size: 2.4rem;
