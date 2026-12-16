@@ -1,31 +1,51 @@
 {
   "templateConfig": [
+        {
+          "reference": "home",
+            "file": "home.handlebars",
+          "path": "/",
+          "collections": [
+            {
+              "slug": "chapters",
+              "filters": [{"postType": "chapter"}],
+              "sortBy" : "modifiedDate",
+              "sortDirection": "desc"
+            },
+            {
+              "slug": "diagrams",
+              "filters": [{"postType": "diagram"}],
+              "sortBy" : "modifiedDate",
+              "sortDirection": "desc"
+            }
+          ]
+        },
+        {
+          "reference": "chapter",
+          "file": "chapter.handlebars",
+          "path": "{slug}/",
+          "collections": [],
+          "filters": []
+        },
+        {
+          "reference": "diagram",
+          "file": "diagram.handlebars",
+          "path": "/diagrams/{slug}/",
+          "collections": [],
+          "filters": []
+        }
+    ],
+    "ripples": [
       {
+        "origins": ["chapter","diagram"],
+        "trigger_filters": [],
+        "destination": "home",
         "reference": "home",
-        "file": "home.handlebars",
-        "path": "/",
-        "collections": [
-          {
-            "slug": "chapters",
-            "filters": [{ "postType": "chapter" }],
-            "sortBy": "position"
-          }
-        ],
-        "filters": []
-      },
-      {
-        "reference": "chapter",
-        "file": "chapter.handlebars",
-        "path": "/{slug}/",
-        "collections": [
-          {
-            "slug": "chapters",
-            "filters": [{ "postType": "chapter" }],
-            "sortBy": "position"
-          }
-        ],
-        "filters": []
+        "query": { "genesis": "0xf11e4d231952a20d885c3d13b1a4284e5e7af45b3e99c7f1dc88eab2dc804c90"},
+        "filters": [ ]
       }
     ],
-    "ripples": []
+    "localePaths" : {
+      "default": "", 
+      "en": ""
+    }
 }
