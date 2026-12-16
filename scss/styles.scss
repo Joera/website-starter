@@ -22,11 +22,11 @@
 @use 'base/page';
 
 // One file per template partial.
-@use 'partials/header';   // docs-header.handlebars
-@use 'partials/aside';    // docs-aside.handlebars
-@use 'partials/nav';      // docs-nav.handlebars
-@use 'partials/main';     // docs-main.handlebars, chapter.handlebars, home.handlebars
-@use 'partials/hero';     // the hero inside docs-main / home
+@use 'partials/header';   // header.handlebars
+@use 'partials/aside';    // aside.handlebars
+@use 'partials/nav';      // nav.handlebars
+@use 'partials/main';     // main.handlebars, chapter.handlebars, home.handlebars
+@use 'partials/hero';     // the hero inside main / home
 @use 'partials/prose';    // the chapter body
 @use 'partials/pager';    // the prev/next pager
-@use 'partials/footer';   // docs-footer.handlebars
+@use 'partials/footer';   // footer.handlebars

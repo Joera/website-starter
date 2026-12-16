@@ -391,7 +391,7 @@ async function main(): Promise<void> {
   const htmlDir = path.join(PKG_ROOT, 'html');
   mkdirSync(htmlDir, { recursive: true });
 
-  // The templates link /assets/css/main.css (see partials/docs-head.handlebars).
+  // The templates link /assets/css/main.css (see partials/head.handlebars).
   // Put the compiled stylesheet where the preview server can serve it
   // (`pnpm sass` first).
   const compiledCss = path.join(PKG_ROOT, 'assets', 'css', 'main.css');

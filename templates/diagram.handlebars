@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="{{language}}" class="docs">
+{{> head}}
+<body class="docs">
+
+    {{!-- Full-width fixed bar. Holds the contents menu on small screens. --}}
+    {{> header}}
+
+    <div class="frame">
+        {{!-- Fixed contents sidebar (menu items: one per chapter), from 1024px. --}}
+        {{> aside}}
+
+        {{!-- Hero, chapter body, previous/next pager. --}}
+        <div class="site-main">
+            <main>
+                <div class="page-hero">
+                    <div class="page-hero__inner">
+                        <h1 class="headline">{{title}}</h1>
+                        <span>Incredibly Neutral</span>
+                        <span>version 0.0.1</span>
+                        <span>01-11-2026</span>
+                    </div>
+                </div>
+
+                <article class="page-article">
+                    <div class="prose">
+                        {{!-- content arrives as HTML: the authoring step renders markdown
+                            (marked) before publishing, so this is a raw sink on purpose. --}}
+                 
+                        {{{content}}}
+                    </div>
+
+                </article>
+            </main>
+
+            {{> footer}}
+
+
+        </div>
+    </div>
+
+</body>
+
+    <script type="module">
+     import mermaid from '/assets/js/mermaid.min.js';
+     mermaid.initialize({ startOnLoad: false });
+     for (const code of document.querySelectorAll('pre > code.language-mermaid')) {
+       const pre = code.parentElement;
+       pre.classList.add('mermaid');
+       pre.textContent = code.textContent;
+     }
+     await mermaid.run({ querySelector: 'pre.mermaid' });
+   </script>
+
+</html>
