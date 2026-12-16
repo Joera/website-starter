@@ -3,12 +3,12 @@
 // Hidden until 1024px: below that the same list lives in the header disclosure
 // (see partials/_header.scss for the panel that carries it there).
 
-body.docs .site-aside {
+.site-aside {
     @apply hidden;
 }
 
 @media (min-width: 1024px) {
-    body.docs .site-aside {
+    .site-aside {
         @apply fixed bottom-0 left-0 z-40 block overflow-y-auto px-5 pt-4 pb-8;
 
         top: var(--header-h); // custom token

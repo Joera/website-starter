@@ -3,7 +3,7 @@
 // One group of chapter links, shared by the aside (desktop) and the header
 // disclosure (small screens), so it is styled position-independently.
 
-body.docs .nav-group {
+.nav-group {
     @apply pb-4;
 
     border-bottom: 1px solid var(--rule);
@@ -11,15 +11,20 @@ body.docs .nav-group {
     ul {
         @apply mt-1;
     }
+
+    &:nth-child(2) {
+
+        margin-top: 1.5rem;
+    }
 }
 
-body.docs .nav-group__label {
+.nav-group__label {
     @apply block px-3 text-xs font-medium uppercase;
 
     color: var(--label);
 }
 
-body.docs .nav-link {
+.nav-link {
     @apply my-0.5 flex rounded-sm px-3 py-1;
 
     transition: background-color 0.15s; // custom: background only

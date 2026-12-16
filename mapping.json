@@ -8,13 +8,13 @@
             {
               "slug": "chapters",
               "filters": [{"postType": "chapter"}],
-              "sortBy" : "modifiedDate",
+              "sortBy" : "position",
               "sortDirection": "desc"
             },
             {
               "slug": "diagrams",
               "filters": [{"postType": "diagram"}],
-              "sortBy" : "modifiedDate",
+              "sortBy" : "position",
               "sortDirection": "desc"
             }
           ]
@@ -27,13 +27,13 @@
             {
               "slug": "chapters",
               "filters": [{"postType": "chapter"}],
-              "sortBy" : "modifiedDate",
+              "sortBy" : "position",
               "sortDirection": "desc"
             },
             {
               "slug": "diagrams",
               "filters": [{"postType": "diagram"}],
-              "sortBy" : "modifiedDate",
+              "sortBy" : "position",
               "sortDirection": "desc"
             }
           ],
@@ -47,13 +47,13 @@
             {
               "slug": "chapters",
               "filters": [{"postType": "chapter"}],
-              "sortBy" : "modifiedDate",
+              "sortBy" : "position",
               "sortDirection": "desc"
             },
             {
               "slug": "diagrams",
               "filters": [{"postType": "diagram"}],
-              "sortBy" : "modifiedDate",
+              "sortBy" : "position",
               "sortDirection": "desc"
             }
           ],
