@@ -23,14 +23,40 @@
           "reference": "chapter",
           "file": "chapter.handlebars",
           "path": "{slug}/",
-          "collections": [],
+          "collections": [
+            {
+              "slug": "chapters",
+              "filters": [{"postType": "chapter"}],
+              "sortBy" : "modifiedDate",
+              "sortDirection": "desc"
+            },
+            {
+              "slug": "diagrams",
+              "filters": [{"postType": "diagram"}],
+              "sortBy" : "modifiedDate",
+              "sortDirection": "desc"
+            }
+          ],
           "filters": []
         },
         {
           "reference": "diagram",
           "file": "diagram.handlebars",
           "path": "/diagrams/{slug}/",
-          "collections": [],
+          "collections": [
+            {
+              "slug": "chapters",
+              "filters": [{"postType": "chapter"}],
+              "sortBy" : "modifiedDate",
+              "sortDirection": "desc"
+            },
+            {
+              "slug": "diagrams",
+              "filters": [{"postType": "diagram"}],
+              "sortBy" : "modifiedDate",
+              "sortDirection": "desc"
+            }
+          ],
           "filters": []
         }
     ],
