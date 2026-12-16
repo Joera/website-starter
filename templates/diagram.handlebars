@@ -41,15 +41,15 @@
 
 </body>
 
-    <script type="module">
-     import mermaid from '/assets/js/mermaid.min.js';
+    <script src="/assets/js/mermaid.min.js"></script>
+    <script>
      mermaid.initialize({ startOnLoad: false });
      for (const code of document.querySelectorAll('pre > code.language-mermaid')) {
        const pre = code.parentElement;
        pre.classList.add('mermaid');
        pre.textContent = code.textContent;
      }
-     await mermaid.run({ querySelector: 'pre.mermaid' });
+     mermaid.run({ querySelector: 'pre.mermaid' });
    </script>
 
 </html>
