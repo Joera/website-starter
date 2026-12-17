@@ -9,7 +9,7 @@
               "slug": "chapters",
               "filters": [{"postType": "chapter"}],
               "sortBy" : "position",
-              "sortDirection": "desc"
+              "sortDirection": "asc"
             },
             {
               "slug": "diagrams",
@@ -28,7 +28,7 @@
               "slug": "chapters",
               "filters": [{"postType": "chapter"}],
               "sortBy" : "position",
-              "sortDirection": "desc"
+              "sortDirection": "asc"
             },
             {
               "slug": "diagrams",
@@ -48,7 +48,7 @@
               "slug": "chapters",
               "filters": [{"postType": "chapter"}],
               "sortBy" : "position",
-              "sortDirection": "desc"
+              "sortDirection": "asc"
             },
             {
               "slug": "diagrams",
