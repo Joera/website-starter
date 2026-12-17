@@ -43,7 +43,21 @@
 
     <script src="/assets/js/mermaid.min.js"></script>
     <script>
-     mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+     mermaid.initialize({
+       startOnLoad: false,
+       theme: 'dark',
+       themeVariables: {
+         useGradient: false,
+         dropShadow: 'none',
+         nodeBorder: '#fff',
+         primaryBorderColor: '#fff',
+         secondaryBorderColor: '#fff',
+         tertiaryBorderColor: '#fff',
+         clusterBorder: '#fff',
+         lineColor: '#fff',
+         arrowheadColor: '#fff',
+       },
+     });
      for (const code of document.querySelectorAll('pre > code.language-mermaid')) {
        const pre = code.parentElement;
        pre.classList.add('mermaid');
